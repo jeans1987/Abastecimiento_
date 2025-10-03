@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Consulta de Licitaciones</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .search-section {
+            padding: 30px;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            border-color: var(--secondary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        button {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--secondary-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+        
+        .alert-danger {
+            background: rgba(231, 76, 60, 0.1);
+            border-left: 4px solid var(--danger-color);
+            color: var(--danger-color);
+        }
+        
+        .alert-success {
+            background: rgba(39, 174, 96, 0.1);
+            border-left: 4px solid var(--success-color);
+            color: var(--success-color);
+        }
+        
+        .result-section {
+            padding: 25px;
+            display: none;
+            background: #f8f9fa;
+            margin: 20px;
+            border-radius: 10px;
+        }
+        
+        .result-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .result-id {
+            background: var(--light-color);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--secondary-color);
+            transition: transform 0.3s;
+        }
+        
+        .result-item:hover {
+            transform: translateY(-2px);
+        }
+        
+        .result-label {
+            font-weight: 600;
+            color: #7f8c8d;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .result-value {
+            color: var(--dark-color);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+        
+        .instructions {
+            background: #e8f4fc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        .instructions h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+            color: var(--dark-color);
+        }
+        
+        .status-connected {
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--success-color);
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+            
+            .result-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Sistema de Consulta de Licitaciones</h1>
+            <p class="subtitle">Consulta información detallada de licitaciones por ID</p>
+        </header>
+        
+        <section class="search-section">
+            <div class="status-connected">
+                <span>✅</span>
+                <span>Sistema conectado correctamente a Google Sheets</span>
+            </div>
+            
+            <h2>Buscar Licitación por ID</h2>
+            
+            <form class="search-form" id="searchForm">
+                <input type="text" id="licitacionId" placeholder="Ingresa el ID de licitación (ej: 2215-69-LQ23)" required>
+                <button type="submit">Buscar Licitación</button>
+            </form>
+            
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>Buscando información en la base de datos...</p>
+            </div>
+            
+            <div class="alert alert-danger" id="errorAlert">
+                <span id="errorMessage"></span>
+            </div>
+            
+            <div class="instructions">
+                <h3>Instrucciones de uso:</h3>
+                <ul>
+                    <li>Ingresa el ID exacto de la licitación que deseas consultar</li>
+                    <li>El sistema buscará en Google Sheets y mostrará toda la información disponible</li>
+                    <li>Los campos mostrados incluyen: Año, Proveedor, Términos, Alertas, Montos, y más</li>
+                    <li>Si el ID no existe, se mostrará un mensaje de error con sugerencias</li>
+                </ul>
+            </div>
+        </section>
+        
+        <section class="result-section" id="resultSection">
+            <div class="result-header">
+                <h2 class="result-title">Información de la Licitación</h2>
+                <div class="result-id" id="resultId">ID: </div>
+            </div>
+            
+            <div class="result-grid" id="resultGrid">
+                <!-- Los datos se insertarán aquí dinámicamente -->
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // URL DE TU GOOGLE APPS SCRIPT - ACTUALIZADA
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwUeCGYH4FFxUdtPJ02hZkTIHF_U6dHgxWP1gSfkGo66V0253Yv2zpMpoCJKmdpGeqU/exec';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchForm = document.getElementById('searchForm');
+            const licitacionIdInput = document.getElementById('licitacionId');
+            const resultSection = document.getElementById('resultSection');
+            const resultId = document.getElementById('resultId');
+            const resultGrid = document.getElementById('resultGrid');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            // Mostrar que el sistema está listo
+            console.log('Sistema de Licitaciones - Conectado a:', SCRIPT_URL);
+            
+            searchForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const id = licitacionIdInput.value.trim();
+                
+                if (!id) {
+                    showError('Por favor, ingresa un ID de licitación');
+                    return;
+                }
+                
+                // Mostrar loading
+                loadingIndicator.style.display = 'block';
+                resultSection.classList.remove('active');
+                errorAlert.style.display = 'none';
+                
+                try {
+                    await buscarLicitacion(id);
+                } catch (error) {
+                    console.error('Error general:', error);
+                    showError('Error inesperado: ' + error.message);
+                } finally {
+                    loadingIndicator.style.display = 'none';
+                }
+            });
+            
+            async function buscarLicitacion(id) {
+                const url = `${SCRIPT_URL}?id=${encodeURIComponent(id)}`;
+                console.log('🔍 Buscando ID:', id);
+                console.log('🌐 URL:', url);
+                
+                try {
+                    const response = await fetch(url);
+                    console.log('📡 Respuesta recibida, status:', response.status);
+                    
+                    if (!response.ok) {
+                        throw new Error(`Error HTTP: ${response.status} - ${response.statusText}`);
+                    }
+                    
+                    const data = await response.json();
+                    console.log('📊 Datos recibidos:', data);
+                    
+                    if (data.error) {
+                        showError(data.error);
+                    } else if (data.success && data.data) {
+                        mostrarResultados(id, data.data);
+                    } else {
+                        showError('Respuesta inesperada del servidor');
+                    }
+                } catch (error) {
+                    console.error('❌ Error en la búsqueda:', error);
+                    showError('No se pudo conectar con el servidor. Verifica tu conexión a internet.');
+                }
+            }
+            
+            function mostrarResultados(id, datos) {
+                resultId.textContent = `ID: ${id}`;
+                resultGrid.innerHTML = '';
+                
+                // Campos específicos que queremos mostrar (en orden)
+                const camposRequeridos = [
+                    'Año', 
+                    'Proveedor', 
+                    'Termino Boleta', 
+                    'Alerta Boleta', 
+                    'Termino Contrato', 
+                    'Alerta Contrato', 
+                    'Monto Adjudicado', 
+                    'Saldo Adjudicado', 
+                    '%', 
+                    'Nombre Licitacion', 
+                    'Nombre de Analista'
+                ];
+                
+                let camposMostrados = 0;
+                
+                camposRequeridos.forEach(campo => {
+                    // Buscar coincidencia exacta o case-insensitive
+                    const claves = Object.keys(datos);
+                    const claveEncontrada = claves.find(key => 
+                        key && key.toString().trim().toLowerCase() === campo.toLowerCase()
+                    );
+                    
+                    if (claveEncontrada) {
+                        const valor = datos[claveEncontrada];
+                        if (valor !== null && valor !== undefined && valor.toString().trim() !== '') {
+                            const item = document.createElement('div');
+                            item.className = 'result-item';
+                            
+                            const label = document.createElement('div');
+                            label.className = 'result-label';
+                            label.textContent = campo;
+                            
+                            const value = document.createElement('div');
+                            value.className = 'result-value';
+                            value.textContent = valor;
+                            
+                            item.appendChild(label);
+                            item.appendChild(value);
+                            resultGrid.appendChild(item);
+                            camposMostrados++;
+                        }
+                    }
+                });
+                
+                // Si no encontramos campos específicos, mostrar todos los disponibles
+                if (camposMostrados === 0) {
+                    Object.entries(datos).forEach(([campo, valor]) => {
+                        if (campo && campo !== 'id' && campo !== 'ID' && valor && valor.toString().trim() !== '') {
+                            const item = document.createElement('div');
+                            item.className = 'result-item';
+                            
+                            const label = document.createElement('div');
+                            label.className = 'result-label';
+                            label.textContent = campo;
+                            
+                            const value = document.createElement('div');
+                            value.className = 'result-value';
+                            value.textContent = valor;
+                            
+                            item.appendChild(label);
+                            item.appendChild(value);
+                            resultGrid.appendChild(item);
+                        }
+                    });
+                }
+                
+                if (resultGrid.children.length > 0) {
+                    resultSection.classList.add('active');
+                    errorAlert.style.display = 'none';
+                    
+                    // Desplazarse suavemente a los resultados
+                    setTimeout(() => {
+                        resultSection.scrollIntoView({ behavior: 'smooth' });
+                    }, 300);
+                } else {
+                    showError('Se encontró el ID pero no hay datos para mostrar');
+                }
+            }
+            
+            function showError(mensaje) {
+                errorMessage.textContent = mensaje;
+                errorAlert.style.display = 'block';
+                resultSection.classList.remove('active');
+                
+                // Auto-ocultar el error después de 8 segundos
+                setTimeout(() => {
+                    errorAlert.style.display = 'none';
+                }, 8000);
+            }
+            
+            // Enfocar el input al cargar la página
+            licitacionIdInput.focus();
+            
+            // Ejemplo de ID para testing (puedes eliminarlo después)
+            // licitacionIdInput.value = '2215-69-LQ23';
+        });
+    </script>
+</body>
+</html>
